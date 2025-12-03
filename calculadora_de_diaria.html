@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cálculo de Diárias</title>
+  
+  <!-- Bootstrap 4.6 CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+  
+  <style>
+    body {
+      padding-top: 30px;
+      background-color: #f8f9fa;
+    }
+    .container {
+      max-width: 800px;
+    }
+    .result-card {
+      margin-top: 30px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="row">
+      <div class="col-12">
+        <h1 class="text-center mb-4">Cálculo de Diárias</h1>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <form id="formDiarias">
+          <div class="form-group row">
+            <label for="cbo_posto" class="col-md-4 col-form-label text-md-right">Posto/Graduação:</label>
+            <div class="col-md-6">
+              <select class="form-control" name="cbo_posto" id="cbo_posto" required>
+                <option value="">Selecione...</option>
+                <option value="of_gen">Oficial-General</option>
+                <option value="of_sup">Oficial Superior</option>
+                <option value="ofInt_Grad">Oficial Intermediário/Graduados</option>
+                <option value="cb_sd">Cabo/Soldado/Taifeiro</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group row">
+            <label for="cbo_local" class="col-md-4 col-form-label text-md-right">Tipo:</label>
+            <div class="col-md-6">
+              <select class="form-control" name="cbo_local" id="cbo_local" required>
+                <option value="">Selecione...</option>
+                <option value="brs">Brasília/Manaus/Rio de Janeiro/São Paulo</option>
+                <option value="cap">Capitais de Estados</option>
+                <option value="desloc">Demais deslocamentos</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group row">
+            <label for="cbo_qtd_inteira" class="col-md-4 col-form-label text-md-right">Diárias Completas:</label>
+            <div class="col-md-6">
+              <select class="form-control" name="cbo_qtd_inteira" id="cbo_qtd_inteira" required>
+                <option value="">Selecione...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group row">
+            <label for="cbo_qtd_meia" class="col-md-4 col-form-label text-md-right">Meia Diária:</label>
+            <div class="col-md-6">
+              <select class="form-control" name="cbo_qtd_meia" id="cbo_qtd_meia" required>
+                <option value="">Selecione...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group row">
+            <label for="cbo_qtd_desloc" class="col-md-4 col-form-label text-md-right">Aux. Deslocamento:</label>
+            <div class="col-md-6">
+              <select class="form-control" name="cbo_qtd_desloc" id="cbo_qtd_desloc" required>
+                <option value="">Selecione...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group row">
+            <div class="col-md-6 offset-md-4">
+              <button type="submit" class="btn btn-primary btn-block">Calcular</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Resultado -->
+    <div id="resultado"></div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.slim.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Tabela de valores (AJUSTE CONFORME SUA NECESSIDADE)
+    const tabelaDiarias = {
+      of_gen:     { brs: 500.00, cap: 450.00, desloc: 400.00 },
+      of_sup:     { brs: 400.00, cap: 350.00, desloc: 300.00 },
+      ofInt_Grad: { brs: 300.00, cap: 250.00, desloc: 200.00 },
+      cb_sd:      { brs: 200.00, cap: 180.00, desloc: 150.00 }
+    };
+
+    // Preencher selects de quantidade (0 a 30)
+    function preencherQuantidades() {
+      const selects = ['cbo_qtd_inteira', 'cbo_qtd_meia', 'cbo_qtd_desloc'];
+      selects.forEach(id => {
+        const select = document.getElementById(id);
+        for (let i = 0; i <= 30; i++) {
+          const option = document.createElement('option');
+          option.value = i;
+          option.textContent = i;
+          select.appendChild(option);
+        }
+      });
+    }
+
+    // Formatar valor em Real
+    function formatarReal(valor) {
+      return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // Processar formulário
+    document.getElementById('formDiarias').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const posto = document.getElementById('cbo_posto').value;
+      const local = document.getElementById('cbo_local').value;
+      const qtdInteira = parseInt(document.getElementById('cbo_qtd_inteira').value) || 0;
+      const qtdMeia = parseInt(document.getElementById('cbo_qtd_meia').value) || 0;
+      const qtdDesloc = parseInt(document.getElementById('cbo_qtd_desloc').value) || 0;
+
+      if (!posto || !local) {
+        alert('Por favor, preencha todos os campos obrigatórios.');
+        return;
+      }
+
+      // Calcular
+      const valorBase = tabelaDiarias[posto][local];
+      const totalInteiras = qtdInteira * valorBase;
+      const totalMeias = qtdMeia * (valorBase * 0.5);
+      const totalDesloc = qtdDesloc * (valorBase * 0.5); // Ajuste conforme regra
+      const total = totalInteiras + totalMeias + totalDesloc;
+
+      // Exibir resultado
+      document.getElementById('resultado').innerHTML = `
+        <div class="card result-card">
+          <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Resultado do Cálculo</h5>
+          </div>
+          <div class="card-body">
+            <table class="table table-sm">
+              <tr>
+                <td><strong>Valor da diária base:</strong></td>
+                <td class="text-right">${formatarReal(valorBase)}</td>
+              </tr>
+              <tr>
+                <td><strong>Diárias inteiras (${qtdInteira}):</strong></td>
+                <td class="text-right">${formatarReal(totalInteiras)}</td>
+              </tr>
+              <tr>
+                <td><strong>Meias diárias (${qtdMeia}):</strong></td>
+                <td class="text-right">${formatarReal(totalMeias)}</td>
+              </tr>
+              <tr>
+                <td><strong>Aux. deslocamento (${qtdDesloc}):</strong></td>
+                <td class="text-right">${formatarReal(totalDesloc)}</td>
+              </tr>
+              <tr class="table-success">
+                <td><strong>TOTAL:</strong></td>
+                <td class="text-right"><strong>${formatarReal(total)}</strong></td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      `;
+    });
+
+    // Inicializar
+    preencherQuantidades();
+  </script>
+</body>
+</html>
